@@ -18,6 +18,21 @@ class MockZstandardPlatform with MockPlatformInterfaceMixin implements Zstandard
   Future<Uint8List?> decompress(Uint8List data) async {
     return Uint8List.fromList(<int>[4, 5, 6]); // deterministic for testing
   }
+
+  @override
+  Future<Uint8List?> compressWithDictionary(
+    Uint8List data,
+    Uint8List dictionary,
+    int compressionLevel,
+  ) async =>
+      Uint8List.fromList(<int>[10, 11, 12]);
+
+  @override
+  Future<Uint8List?> decompressWithDictionary(
+    Uint8List data,
+    Uint8List dictionary,
+  ) async =>
+      Uint8List.fromList(<int>[13, 14, 15]);
 }
 
 class MockB with MockPlatformInterfaceMixin implements ZstandardPlatform {
@@ -29,6 +44,14 @@ class MockB with MockPlatformInterfaceMixin implements ZstandardPlatform {
   @override
   Future<Uint8List?> decompress(Uint8List data) =>
       Future.value(Uint8List.fromList([8, 8]));
+  @override
+  Future<Uint8List?> compressWithDictionary(
+          Uint8List data, Uint8List dictionary, int compressionLevel) =>
+      Future.value(Uint8List.fromList([7, 7]));
+  @override
+  Future<Uint8List?> decompressWithDictionary(
+          Uint8List data, Uint8List dictionary) =>
+      Future.value(Uint8List.fromList([6, 6]));
 }
 
 class OtherMock with MockPlatformInterfaceMixin implements ZstandardPlatform {
@@ -40,6 +63,14 @@ class OtherMock with MockPlatformInterfaceMixin implements ZstandardPlatform {
   @override
   Future<Uint8List?> decompress(Uint8List data) =>
       Future.value(Uint8List.fromList([100]));
+  @override
+  Future<Uint8List?> compressWithDictionary(
+          Uint8List data, Uint8List dictionary, int compressionLevel) =>
+      Future.value(Uint8List.fromList([101]));
+  @override
+  Future<Uint8List?> decompressWithDictionary(
+          Uint8List data, Uint8List dictionary) =>
+      Future.value(Uint8List.fromList([102]));
 }
 
 void main() {
@@ -69,6 +100,25 @@ void main() {
       final data = Uint8List.fromList([1, 2, 3]);
       await expectLater(
         () async => await defaultPlatform.decompress(data),
+        throwsA(isA<UnimplementedError>()),
+      );
+    });
+
+    test('compressWithDictionary throws UnimplementedError', () async {
+      final data = Uint8List.fromList([1, 2, 3]);
+      final dict = Uint8List.fromList([4, 5, 6]);
+      await expectLater(
+        () async =>
+            await defaultPlatform.compressWithDictionary(data, dict, 3),
+        throwsA(isA<UnimplementedError>()),
+      );
+    });
+
+    test('decompressWithDictionary throws UnimplementedError', () async {
+      final data = Uint8List.fromList([1, 2, 3]);
+      final dict = Uint8List.fromList([4, 5, 6]);
+      await expectLater(
+        () async => await defaultPlatform.decompressWithDictionary(data, dict),
         throwsA(isA<UnimplementedError>()),
       );
     });

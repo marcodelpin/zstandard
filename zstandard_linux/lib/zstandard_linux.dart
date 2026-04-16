@@ -112,6 +112,97 @@ class ZstandardLinux extends ZstandardPlatform {
       malloc.free(dst);
     }
   }
+
+  @override
+  Future<Uint8List?> compressWithDictionary(
+    Uint8List data,
+    Uint8List dictionary,
+    int compressionLevel,
+  ) async {
+    final int srcSize = data.lengthInBytes;
+    final int dictSize = dictionary.lengthInBytes;
+    final Pointer<Uint8> src = malloc.allocate<Uint8>(srcSize);
+    final Pointer<Uint8> dict = malloc.allocate<Uint8>(dictSize);
+    src.asTypedList(srcSize).setAll(0, data);
+    dict.asTypedList(dictSize).setAll(0, dictionary);
+
+    final int dstCapacity = _bindings.ZSTD_compressBound(srcSize);
+    final Pointer<Uint8> dst = malloc.allocate<Uint8>(dstCapacity);
+    // ZSTD_compress_usingDict requires a CCtx (compression context).
+    final Pointer<ZSTD_CCtx> cctx = _bindings.ZSTD_createCCtx();
+
+    try {
+      final int compressedSize = _bindings.ZSTD_compress_usingDict(
+        cctx,
+        dst.cast(),
+        dstCapacity,
+        src.cast(),
+        srcSize,
+        dict.cast(),
+        dictSize,
+        compressionLevel,
+      );
+
+      if (compressedSize > 0) {
+        return Uint8List.fromList(dst.asTypedList(compressedSize));
+      }
+      return null;
+    } finally {
+      _bindings.ZSTD_freeCCtx(cctx);
+      malloc.free(src);
+      malloc.free(dict);
+      malloc.free(dst);
+    }
+  }
+
+  @override
+  Future<Uint8List?> decompressWithDictionary(
+    Uint8List data,
+    Uint8List dictionary,
+  ) async {
+    const int contentSizeUnknown = -1;
+    const int contentSizeError = -2;
+
+    final int compressedSize = data.lengthInBytes;
+    final int dictSize = dictionary.lengthInBytes;
+    final Pointer<Uint8> src = malloc.allocate<Uint8>(compressedSize);
+    final Pointer<Uint8> dict = malloc.allocate<Uint8>(dictSize);
+    src.asTypedList(compressedSize).setAll(0, data);
+    dict.asTypedList(dictSize).setAll(0, dictionary);
+
+    final int decompressedSizeExpected =
+        _bindings.ZSTD_getFrameContentSize(src.cast(), compressedSize);
+    final int dstCapacity =
+        (decompressedSizeExpected != contentSizeUnknown &&
+                decompressedSizeExpected != contentSizeError &&
+                decompressedSizeExpected > 0)
+            ? decompressedSizeExpected
+            : compressedSize * 20;
+    final Pointer<Uint8> dst = malloc.allocate<Uint8>(dstCapacity);
+    final Pointer<ZSTD_DCtx> dctx = _bindings.ZSTD_createDCtx();
+
+    try {
+      final int decompressedSize = _bindings.ZSTD_decompress_usingDict(
+        dctx,
+        dst.cast(),
+        dstCapacity,
+        src.cast(),
+        compressedSize,
+        dict.cast(),
+        dictSize,
+      );
+
+      if (decompressedSize < 0) {
+        return null;
+      }
+      return Uint8List.fromList(dst.asTypedList(decompressedSize));
+    } finally {
+      _bindings.ZSTD_freeDCtx(dctx);
+      malloc.free(src);
+      malloc.free(dict);
+      malloc.free(dst);
+    }
+  }
 }
 
 int compress(

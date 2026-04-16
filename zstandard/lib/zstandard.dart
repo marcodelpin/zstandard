@@ -56,4 +56,41 @@ class Zstandard {
   /// (e.g. invalid or corrupted input).
   Future<Uint8List?> decompress(Uint8List data) =>
       instance.decompress(data);
+
+  /// Compresses [data] using a trained [dictionary] for better ratios on
+  /// small, structurally similar payloads.
+  ///
+  /// Dictionaries are typically produced by `zstd --train` over a
+  /// representative corpus and shipped alongside the compressed data.
+  /// The same [dictionary] bytes MUST be provided to
+  /// [decompressWithDictionary].
+  ///
+  /// [compressionLevel] must be between 1 (fastest) and 22 (best ratio).
+  ///
+  /// Returns the compressed bytes, or null if compression failed.
+  ///
+  /// Throws [UnimplementedError] on platforms that do not support
+  /// dictionary compression (currently: web). Consumers should guard
+  /// with a try/catch and fall back to [compress] where needed.
+  Future<Uint8List?> compressWithDictionary(
+    Uint8List data,
+    Uint8List dictionary,
+    int compressionLevel,
+  ) =>
+      instance.compressWithDictionary(data, dictionary, compressionLevel);
+
+  /// Decompresses Zstandard-compressed [data] that was encoded with
+  /// [dictionary].
+  ///
+  /// The [dictionary] MUST be byte-identical to the one passed to
+  /// [compressWithDictionary]; otherwise decompression fails and null is
+  /// returned.
+  ///
+  /// Throws [UnimplementedError] on platforms that do not support
+  /// dictionary compression (currently: web).
+  Future<Uint8List?> decompressWithDictionary(
+    Uint8List data,
+    Uint8List dictionary,
+  ) =>
+      instance.decompressWithDictionary(data, dictionary);
 }

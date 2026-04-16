@@ -1,3 +1,17 @@
+## Unreleased
+
+### Added
+- Dictionary-based compression API: `Zstandard.compressWithDictionary` and
+  `Zstandard.decompressWithDictionary` expose `ZSTD_compress_usingDict` /
+  `ZSTD_decompress_usingDict` through the platform interface.
+- Implementations for all native platforms (Android, iOS, macOS, Windows,
+  Linux). Web leaves the methods `UnimplementedError` pending a bundled
+  zstd.js update.
+
+Use case: 30-40% extra savings on small, structurally similar payloads
+(JSON rows, liturgical text fragments, log lines) when paired with a
+trained dictionary from `zstd --train`.
+
 ## 1.5.0 - Dependencies Updated
 
 - Updated direct dependencies

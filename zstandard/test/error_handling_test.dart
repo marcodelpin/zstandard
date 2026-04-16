@@ -17,6 +17,16 @@ class MockDecompressFails with MockPlatformInterfaceMixin implements ZstandardPl
 
   @override
   Future<Uint8List?> decompress(Uint8List data) async => null;
+
+  @override
+  Future<Uint8List?> compressWithDictionary(
+    Uint8List data, Uint8List dictionary, int compressionLevel,
+  ) async => null;
+
+  @override
+  Future<Uint8List?> decompressWithDictionary(
+    Uint8List data, Uint8List dictionary,
+  ) async => null;
 }
 
 /// Mock that returns null for compress (simulates compression failure).
@@ -30,6 +40,16 @@ class MockCompressFails with MockPlatformInterfaceMixin implements ZstandardPlat
   @override
   Future<Uint8List?> decompress(Uint8List data) async =>
       Future.value(Uint8List.fromList([1, 2, 3]));
+
+  @override
+  Future<Uint8List?> compressWithDictionary(
+    Uint8List data, Uint8List dictionary, int compressionLevel,
+  ) async => null;
+
+  @override
+  Future<Uint8List?> decompressWithDictionary(
+    Uint8List data, Uint8List dictionary,
+  ) async => null;
 }
 
 void main() {
